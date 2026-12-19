@@ -7,7 +7,6 @@
 #include "gtest/gtest.h"
 
 #include <algorithm>
-#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>

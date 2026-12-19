@@ -3,7 +3,6 @@
 #include "webtiles/common.h"
 #include "webtiles/index/index_map.h"
 
-#include <string>
 #include <string_view>
 
 namespace webtiles::index {

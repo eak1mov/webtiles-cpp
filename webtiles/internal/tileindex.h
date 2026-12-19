@@ -3,7 +3,6 @@
 #include <stdint.h>
 #include <fstream>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace webtiles::internal::tileindex {

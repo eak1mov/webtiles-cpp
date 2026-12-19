@@ -3,7 +3,6 @@
 
 #include "absl/flags/flag.h"
 #include "absl/flags/parse.h"
-#include "absl/log/check.h"
 #include "absl/log/initialize.h"
 
 #include <fstream>

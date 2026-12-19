@@ -2,7 +2,6 @@
 
 #include "webtiles/common.h"
 
-#include <optional>
 #include <string>
 #include <string_view>
 

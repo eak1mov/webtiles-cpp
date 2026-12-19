@@ -6,7 +6,6 @@
 #include "absl/flags/parse.h"
 #include "absl/log/initialize.h"
 
-#include <fstream>
 #include <string>
 
 namespace wt = webtiles;
