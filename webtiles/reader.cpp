@@ -47,7 +47,7 @@ ReaderImpl::ReaderImpl(const FileAccess& fileAccess)
     if (fileHeader.signature() != fbs::HeaderSignature_Value) {
         throw InvalidFileFormatError("Invalid signature");
     }
-    if (fileHeader.version() != fbs::HeaderVersion_MAX) {
+    if (fileHeader.version() != fbs::HeaderVersion_V04) {
         throw InvalidVersionError("Invalid version " + std::to_string(fileHeader.version()));
     }
 

@@ -8,7 +8,6 @@
 #include "absl/container/flat_hash_map.h"
 #include "absl/hash/hash.h"
 
-#include <bit>
 #include <cassert>
 
 namespace webtiles::index {
@@ -68,20 +67,6 @@ TileId changeRoot(TileId tile, TileId oldRoot, TileId newRoot)
     };
 }
 
-struct LocationHash {
-    size_t operator()(fbs::Location location) const
-    {
-        return absl::HashOf(std::bit_cast<uint64_t>(location));
-    }
-};
-
-struct LocationEq {
-    bool operator()(fbs::Location lhs, fbs::Location rhs) const
-    {
-        return std::bit_cast<uint64_t>(lhs) == std::bit_cast<uint64_t>(rhs);
-    }
-};
-
 struct TileClasses {
     uint32_t tileClass;
     std::vector<uint32_t> childClasses;
@@ -98,10 +83,10 @@ struct TileClassesHash {
 
 // for each tile return a small integer value equivalent to tile location
 // (equivalence class number of the tile)
-std::vector<uint32_t> calcEqClasses(const std::vector<fbs::Location>& locations)
+std::vector<uint32_t> calcEqClasses(const std::vector<uint64_t>& locations)
 {
-    // Location -> class
-    absl::flat_hash_map<fbs::Location, uint32_t, LocationHash, LocationEq> usedLocations;
+    // PackedLocation -> class
+    absl::flat_hash_map<uint64_t, uint32_t> usedLocations;
     usedLocations.reserve(locations.size());
 
     // tileCode -> class
@@ -238,7 +223,7 @@ fbs::SparseBlockT sparseToDense(const fbs::SparseBlockT& block)
 
         for (auto tile : tiles) {
             tileStatus[z][tile.tile_code()] = TileStatus::Uniq;
-            locations[tile.tile_code()] = castPacked<fbs::Location>(tile.location());
+            locations[tile.tile_code()] = castPacked<uint64_t>(tile.location());
         }
         for (auto link : links) {
             tileStatus[z][link.tile_code()] = TileStatus::Link;
@@ -309,8 +294,7 @@ Location querySparseLocations(const auto* sparseLocations, TileId tileId)
 
 Location queryDenseLocations(const auto* denseLocations, TileId tileId)
 {
-    auto fbsLocation = *denseLocations->Get(tileId.z)->locations()->Get(encodeTileId(tileId));
-    return unpack(castPacked<PackedLocation>(fbsLocation));
+    return unpack({denseLocations->Get(tileId.z)->locations()->Get(encodeTileId(tileId))});
 }
 
 } // namespace

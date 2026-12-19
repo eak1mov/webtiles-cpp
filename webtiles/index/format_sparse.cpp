@@ -78,7 +78,7 @@ IndexData writeSparse(const ZoomLevels& blockLevels, IndexMap indexMap)
                         .z = blockZ + innerZ,
                     };
                     if (auto it = indexMap.find(tileId); it != indexMap.end()) {
-                        locations[innerCode] = castPacked<fbs::Location>(it->second);
+                        locations[innerCode] = castPacked<uint64_t>(it->second);
                     }
                 }
             }
@@ -178,7 +178,7 @@ IndexMap readSparse(
                         .y = (blockTileId.y << innerZ) + innerTileId.y,
                         .z = blockZ + innerZ,
                     };
-                    auto tileLocation = castPacked<PackedLocation>(locations.at(innerCode));
+                    PackedLocation tileLocation{locations.at(innerCode)};
                     if (!tileLocation.size()) {
                         continue;
                     }

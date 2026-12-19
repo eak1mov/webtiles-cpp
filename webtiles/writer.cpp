@@ -126,7 +126,7 @@ WriterImpl::WriterImpl(WriterParams writerParams)
     fbs::FileHeader& fileHeader = header_.mutable_file_header();
 
     fileHeader.mutate_signature(fbs::HeaderSignature_Value);
-    fileHeader.mutate_version(fbs::HeaderVersion_V02);
+    fileHeader.mutate_version(fbs::HeaderVersion_V04);
 
     // reserve memory for header section (will be overwritten in finalize)
     ostream_.write(std::string(fbs::HeaderSize_Extended, 0).data(), fbs::HeaderSize_Extended);

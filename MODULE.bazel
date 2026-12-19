@@ -4,7 +4,7 @@ WebTiles: Modern Tile Storage Format
 
 module(
     name = "webtiles-cpp",
-    version = "0.3.0",
+    version = "0.4.0",
 )
 
 bazel_dep(name = "abseil-cpp", version = "20260526.0")
@@ -26,9 +26,9 @@ bazel_dep(name = "sqlite3", version = "3.53.2", dev_dependency = True)
 bazel_dep(name = "webtiles")
 archive_override(
     module_name = "webtiles",
-    integrity = "sha256-TBYw1L0T9DzYPPIWeJqsXTzWSIgfxr9ca649dS3d1k4=",
-    strip_prefix = "webtiles-spec-v0.3.0",
-    urls = ["https://github.com/eak1mov/webtiles/archive/refs/tags/spec-v0.3.0.tar.gz"],
+    integrity = "sha256-hqGdLz6QztRF1lM0rA0mK4K2JEb4FD7hpTAqiZohexA=",
+    strip_prefix = "webtiles-0.4.0",
+    urls = ["https://github.com/eak1mov/webtiles/archive/v0.4.0.tar.gz"],
 )
 
 ################################################################################
@@ -101,6 +101,6 @@ http_archive(
 http_archive(
     name = "testdata_output",
     build_file = "//testdata:testdata_output_files.bazel",
-    integrity = "sha256-7oJOd9HcO54a7uRERvwz8EtzZlBREZeSr5qkP5NbTCs=",
-    urls = ["https://github.com/eak1mov/libtiles-testdata/raw/refs/tags/wt-v0.3.0/testdata_output.tar.gz"],
+    integrity = "sha256-TkTqkLPi+oKSeEqF0H32EMpTeUbDie4Ib4PqumygpH4=",
+    urls = ["https://github.com/eak1mov/libtiles-testdata/raw/refs/tags/wt-v0.4.0/testdata_output.tar.gz"],
 )
