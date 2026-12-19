@@ -37,13 +37,12 @@ struct TileId {
     auto operator<=>(const TileId&) const = default;
 };
 
-struct __attribute__((packed)) PackedLocation {
-    uint64_t offset : 40; // max 2^40 = 1024 GiB
-    uint64_t size : 24; // max 2^24 = 16 MiB
+struct Location {
+    uint64_t offset;
+    uint64_t size;
 
-    bool operator==(const PackedLocation&) const = default;
+    auto operator<=>(const Location&) const = default;
 };
-static_assert(sizeof(PackedLocation) == sizeof(uint64_t));
 
 using Zoom = uint32_t;
 using ZoomLevels = std::vector<Zoom>;
@@ -86,6 +85,6 @@ private:
 };
 
 // must ensure that there are no partial reads
-using FileAccess = std::function<SharedBuffer(PackedLocation)>;
+using FileAccess = std::function<SharedBuffer(Location)>;
 
 } // namespace webtiles

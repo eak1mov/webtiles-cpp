@@ -14,7 +14,6 @@ IndexData writeIndex(const fbs::IndexHeader& header, IndexMap indexMap);
 
 IndexMap readIndex(const fbs::IndexHeader& header, std::string_view indexData);
 
-PackedLocation queryIndex(
-    const fbs::IndexHeader& header, const FileAccess& fileAccess, TileId tileId);
+Location queryIndex(const fbs::IndexHeader& header, const FileAccess& fileAccess, TileId tileId);
 
 } // namespace webtiles::index

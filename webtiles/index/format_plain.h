@@ -14,12 +14,11 @@ std::string writePlain(const ZoomLevels& blockLevels, const IndexMap& indexMap);
 
 IndexMap readPlain(const ZoomLevels& blockLevels, std::string_view inputData);
 
-PackedLocation queryPlain(
-    const ZoomLevels& blockLevels, const FileAccess& fileAccess, TileId tileId);
+Location queryPlain(const ZoomLevels& blockLevels, const FileAccess& fileAccess, TileId tileId);
 
 struct PlainIndexItemLocation {
-    PackedLocation blockLocation;
-    PackedLocation innerLocation;
+    Location blockLocation;
+    Location innerLocation;
 };
 PlainIndexItemLocation queryPlainBlock(const ZoomLevels& blockLevels, TileId tileId);
 

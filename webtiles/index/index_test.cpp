@@ -18,14 +18,14 @@ wt::index::IndexMap loadIndex(const std::string& fileName)
 {
     wt::index::IndexMap result;
     for (const auto& item : ti::readIndexItems(tu::TESTDATA_PATH / fileName)) {
-        result.insert({{item.x, item.y, item.z}, {item.offset, item.size}});
+        result.insert({{item.x, item.y, item.z}, wt::index::pack({item.offset, item.size})});
     }
     return result;
 }
 
-auto sorted(const wt::index::IndexMap& indexMap)
+auto sorted(const wt::index::IndexMap& map)
 {
-    std::vector<std::pair<wt::TileId, wt::PackedLocation>> result(indexMap.begin(), indexMap.end());
+    std::vector<std::pair<wt::TileId, wt::index::PackedLocation>> result(map.begin(), map.end());
     std::ranges::sort(result, {}, [](const auto& p) { return p.first; });
     return result;
 }
@@ -50,13 +50,15 @@ TEST(IndexTest, QueryPlainFull5)
 
     std::string data = wt::index::writePlain(blockLevels, index);
 
-    auto fileAccess = [&](wt::PackedLocation location) {
+    auto fileAccess = [&](wt::Location location) {
         return wt::SharedBuffer::nonOwning(
             std::string_view{data}.substr(location.offset, location.size));
     };
 
     for (auto [tileId, tileLocation] : index) {
-        ASSERT_EQ(tileLocation, wt::index::queryPlain(blockLevels, fileAccess, tileId));
+        ASSERT_EQ(
+            wt::index::unpack(tileLocation),
+            wt::index::queryPlain(blockLevels, fileAccess, tileId));
     }
 }
 
@@ -78,14 +80,15 @@ TEST(IndexTest, QuerySparseSmall)
 
     auto [data, rootLocation] = wt::index::writeSparse(blockLevels, index);
 
-    auto fileAccess = [&](wt::PackedLocation location) {
+    auto fileAccess = [&](wt::Location location) {
         return wt::SharedBuffer::nonOwning(
             std::string_view{data}.substr(location.offset, location.size));
     };
 
     for (auto [tileId, tileLocation] : index) {
         ASSERT_EQ(
-            tileLocation, wt::index::querySparse(blockLevels, rootLocation, fileAccess, tileId));
+            wt::index::unpack(tileLocation),
+            wt::index::querySparse(blockLevels, rootLocation, fileAccess, tileId));
     }
 }
 
@@ -94,15 +97,15 @@ TEST(IndexTest, SparseZ20)
 {
     wt::ZoomLevels blockLevels = {0, 7, 14, 21};
     wt::TileId tileId = {.x = 0, .y = 0, .z = 20};
-    wt::PackedLocation tileLocation = {.offset = 0, .size = 1};
-    wt::index::IndexMap index = {{tileId, tileLocation}};
+    wt::Location tileLocation = {.offset = 0, .size = 1};
+    wt::index::IndexMap index = {{tileId, wt::index::pack(tileLocation)}};
 
     auto [data, rootLocation] = wt::index::writeSparse(blockLevels, index);
 
     wt::index::IndexMap copy = wt::index::readSparse(blockLevels, rootLocation, data);
     ASSERT_EQ(sorted(copy), sorted(index));
 
-    auto fileAccess = [&](wt::PackedLocation location) {
+    auto fileAccess = [&](wt::Location location) {
         return wt::SharedBuffer::nonOwning(
             std::string_view{data}.substr(location.offset, location.size));
     };
@@ -119,14 +122,14 @@ TEST(IndexTest, SparseEmpty)
     wt::index::IndexMap index = wt::index::readSparse(blockLevels, rootLocation, data);
     ASSERT_TRUE(index.empty());
 
-    auto fileAccess = [&](wt::PackedLocation location) {
+    auto fileAccess = [&](wt::Location location) {
         return wt::SharedBuffer::nonOwning(
             std::string_view{data}.substr(location.offset, location.size));
     };
 
     for (wt::Zoom z = 0; z < blockLevels.back(); ++z) {
         ASSERT_EQ(
-            wt::PackedLocation(0, 0),
+            wt::Location(0, 0),
             wt::index::querySparse(blockLevels, rootLocation, fileAccess, wt::TileId(0, 0, z)));
     }
 }

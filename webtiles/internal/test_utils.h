@@ -26,7 +26,7 @@ inline FileAccess makeFileAccess(const std::string& filePath)
     fileStream.seekg(0);
     fileStream.read(fileData->data(), fileData->size());
 
-    return [fileData](PackedLocation location) {
+    return [fileData](Location location) {
         return SharedBuffer::nonOwning(
             std::string_view{*fileData}.substr(location.offset, location.size));
     };

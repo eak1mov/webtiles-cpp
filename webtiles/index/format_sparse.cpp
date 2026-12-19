@@ -4,29 +4,16 @@
 #include "webtiles/fbs/sparse_block_generated.h"
 #include "webtiles/index/common.h"
 #include "webtiles/index/format_sparse_block.h"
+#include "webtiles/index/packed.h"
 #include "webtiles/internal/asserts.h"
 #include "webtiles/internal/digest.h"
 
 #include "absl/container/flat_hash_map.h"
 #include "absl/container/flat_hash_set.h"
 
-#include <bit>
-
 namespace webtiles::index {
 
 namespace {
-
-static_assert(sizeof(PackedLocation) == sizeof(fbs::Location));
-
-fbs::Location castFbs(PackedLocation location)
-{
-    return std::bit_cast<fbs::Location>(location);
-}
-
-PackedLocation castFbs(fbs::Location location)
-{
-    return std::bit_cast<PackedLocation>(location);
-}
 
 flatbuffers::DetachedBuffer writeBlock(const fbs::SparseBlockT& block)
 {
@@ -40,7 +27,7 @@ flatbuffers::DetachedBuffer writeBlock(const fbs::SparseBlockT& block)
 IndexData writeSparse(const ZoomLevels& blockLevels, IndexMap indexMap)
 {
     std::string result;
-    result.reserve(indexMap.size() * sizeof(fbs::Location));
+    result.reserve(indexMap.size() * PACKED_SIZE);
 
     // blockIdx -> [blockTileId]
     std::vector<absl::flat_hash_set<TileId, TileIdHash>> usedBlocks(blockLevels.size() - 1);
@@ -59,7 +46,6 @@ IndexData writeSparse(const ZoomLevels& blockLevels, IndexMap indexMap)
         }
     }
 
-    uint64_t outputOffset = 0;
     absl::flat_hash_map<std::string, PackedLocation> hash2location;
 
     for (size_t bIdxRev = 0; bIdxRev < usedBlocks.size(); ++bIdxRev) {
@@ -92,7 +78,7 @@ IndexData writeSparse(const ZoomLevels& blockLevels, IndexMap indexMap)
                         .z = blockZ + innerZ,
                     };
                     if (auto it = indexMap.find(tileId); it != indexMap.end()) {
-                        locations[innerCode] = castFbs(it->second);
+                        locations[innerCode] = castPacked<fbs::Location>(it->second);
                     }
                 }
             }
@@ -116,12 +102,8 @@ IndexData writeSparse(const ZoomLevels& blockLevels, IndexMap indexMap)
 
             auto& buffer = (denseBuffer.size() <= sparseBuffer.size()) ? denseBuffer : sparseBuffer;
 
-            PackedLocation blockLocation = {
-                .offset = outputOffset,
-                .size = buffer.size(),
-            };
+            PackedLocation blockLocation = pack({.offset = result.size(), .size = buffer.size()});
             result.append(reinterpret_cast<char*>(buffer.data()), buffer.size());
-            outputOffset += buffer.size();
 
             indexMap[blockTileId] = blockLocation;
             hash2location.insert({denseBufferHash, blockLocation});
@@ -129,9 +111,9 @@ IndexData writeSparse(const ZoomLevels& blockLevels, IndexMap indexMap)
         }
     }
 
-    PackedLocation rootLocation{};
+    Location rootLocation{};
     if (auto it = indexMap.find({0, 0, 0}); it != indexMap.end()) {
-        rootLocation = it->second;
+        rootLocation = unpack(it->second);
     }
 
     return {
@@ -141,12 +123,12 @@ IndexData writeSparse(const ZoomLevels& blockLevels, IndexMap indexMap)
 }
 
 IndexMap readSparse(
-    const ZoomLevels& blockLevels, PackedLocation rootLocation, std::string_view inputData)
+    const ZoomLevels& blockLevels, Location rootLocation, std::string_view inputData)
 {
     IndexMap result;
-    result.reserve(inputData.size() / sizeof(fbs::Location));
+    result.reserve(inputData.size() / PACKED_SIZE);
 
-    result[{0, 0, 0}] = rootLocation;
+    result[{0, 0, 0}] = pack(rootLocation);
 
     for (size_t bIdx = 0; bIdx + 1 < blockLevels.size(); ++bIdx) {
         uint32_t blockZ = blockLevels[bIdx];
@@ -166,12 +148,12 @@ IndexMap readSparse(
                 result.erase(it);
             }
 
-            if (!blockLocation.size) {
+            if (!blockLocation.size()) {
                 continue;
             }
 
             fbs::SparseBlockT block;
-            fbs::GetSparseBlock(inputData.data() + blockLocation.offset)->UnPackTo(&block);
+            fbs::GetSparseBlock(inputData.data() + blockLocation.offset())->UnPackTo(&block);
 
             switch (block.block_type) {
                 case fbs::BlockType_Dense:
@@ -196,8 +178,8 @@ IndexMap readSparse(
                         .y = (blockTileId.y << innerZ) + innerTileId.y,
                         .z = blockZ + innerZ,
                     };
-                    PackedLocation tileLocation = castFbs(locations.at(innerCode));
-                    if (!tileLocation.size) {
+                    auto tileLocation = castPacked<PackedLocation>(locations.at(innerCode));
+                    if (!tileLocation.size()) {
                         continue;
                     }
                     result[tileId] = tileLocation;
@@ -209,7 +191,7 @@ IndexMap readSparse(
     return result;
 }
 
-PackedLocation querySparseBlock(
+Location querySparseBlock(
     const ZoomLevels& blockLevels, size_t blockIdx, std::string_view blockData, TileId tileId)
 {
     WT_ASSERT(blockIdx <= blockLevelIdx(blockLevels, tileId.z));
@@ -233,16 +215,16 @@ PackedLocation querySparseBlock(
 
     const fbs::SparseBlock* block = fbs::GetSparseBlock(blockData.data());
 
-    return castFbs(queryBlock(block, innerTileId));
+    return queryBlock(block, innerTileId);
 }
 
-PackedLocation querySparse(
+Location querySparse(
     const ZoomLevels& blockLevels,
-    PackedLocation rootLocation,
+    Location rootLocation,
     const FileAccess& fileAccess,
     TileId tileId)
 {
-    PackedLocation location = rootLocation;
+    Location location = rootLocation;
 
     size_t maxBlockIdx = blockLevelIdx(blockLevels, tileId.z);
     for (size_t blockIdx = 0; blockIdx <= maxBlockIdx; ++blockIdx) {

@@ -12,15 +12,15 @@ namespace webtiles::index {
 IndexData writeSparse(const ZoomLevels& blockLevels, IndexMap indexMap);
 
 IndexMap readSparse(
-    const ZoomLevels& blockLevels, PackedLocation rootLocation, std::string_view inputData);
+    const ZoomLevels& blockLevels, Location rootLocation, std::string_view inputData);
 
-PackedLocation querySparse(
+Location querySparse(
     const ZoomLevels& blockLevels,
-    PackedLocation rootLocation,
+    Location rootLocation,
     const FileAccess& fileAccess,
     TileId tileId);
 
-PackedLocation querySparseBlock(
+Location querySparseBlock(
     const ZoomLevels& blockLevels, size_t blockIdx, std::string_view blockData, TileId tileId);
 
 } // namespace webtiles::index

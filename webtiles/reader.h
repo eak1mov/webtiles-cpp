@@ -15,7 +15,7 @@ public:
     virtual std::string extendedHeader() const = 0;
 
     virtual SharedBuffer readTileData(TileId tileId) const = 0;
-    virtual PackedLocation readTileLocation(TileId tileId) const = 0;
+    virtual Location readTileLocation(TileId tileId) const = 0;
 
     // Usage: for (const auto& [tileId, tileData] : reader->allTiles()) { ... }
     virtual internal::TilesRange allTiles() const = 0;

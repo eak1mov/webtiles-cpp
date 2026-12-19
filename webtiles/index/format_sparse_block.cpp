@@ -2,6 +2,7 @@
 
 #include "webtiles/common.h"
 #include "webtiles/index/common.h"
+#include "webtiles/index/packed.h"
 #include "webtiles/internal/asserts.h"
 
 #include "absl/container/flat_hash_map.h"
@@ -192,7 +193,7 @@ fbs::SparseBlockT denseToSparse(const fbs::SparseBlockT& block)
                 links.emplace_back(tileCode, it->second);
             } else {
                 linkStatus[z][tileCode] = false;
-                tiles.emplace_back(tileCode, locations[tileCode]);
+                tiles.emplace_back(tileCode, castPacked<fbs::Location>(locations[tileCode]));
             }
         }
     }
@@ -237,7 +238,7 @@ fbs::SparseBlockT sparseToDense(const fbs::SparseBlockT& block)
 
         for (auto tile : tiles) {
             tileStatus[z][tile.tile_code()] = TileStatus::Uniq;
-            locations[tile.tile_code()] = tile.location();
+            locations[tile.tile_code()] = castPacked<fbs::Location>(tile.location());
         }
         for (auto link : links) {
             tileStatus[z][link.tile_code()] = TileStatus::Link;
@@ -280,7 +281,7 @@ fbs::SparseBlockT sparseToDense(const fbs::SparseBlockT& block)
 
 namespace {
 
-fbs::Location querySparseLocations(const auto* sparseLocations, TileId tileId)
+Location querySparseLocations(const auto* sparseLocations, TileId tileId)
 {
     auto findTile = [=](TileId tileId) -> const fbs::LocationItem* {
         return sparseLocations->Get(tileId.z)->tiles()->LookupByKey(encodeTileId(tileId));
@@ -302,17 +303,19 @@ fbs::Location querySparseLocations(const auto* sparseLocations, TileId tileId)
         }
     }
 
-    return findTile(tileId)->location();
+    auto fbsLocation = findTile(tileId)->location();
+    return unpack(castPacked<PackedLocation>(fbsLocation));
 }
 
-fbs::Location queryDenseLocations(const auto* denseLocations, TileId tileId)
+Location queryDenseLocations(const auto* denseLocations, TileId tileId)
 {
-    return *denseLocations->Get(tileId.z)->locations()->Get(encodeTileId(tileId));
+    auto fbsLocation = *denseLocations->Get(tileId.z)->locations()->Get(encodeTileId(tileId));
+    return unpack(castPacked<PackedLocation>(fbsLocation));
 }
 
 } // namespace
 
-fbs::Location queryBlock(const fbs::SparseBlock* block, TileId tileId)
+Location queryBlock(const fbs::SparseBlock* block, TileId tileId)
 {
     switch (block->block_type()) {
         case fbs::BlockType_Dense:

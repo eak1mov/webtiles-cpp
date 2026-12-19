@@ -116,7 +116,7 @@ private:
     std::ofstream ostream_;
     fbs::Header header_;
     index::IndexMap indexMap_;
-    absl::flat_hash_map<std::string /*tileDataHash*/, PackedLocation> tiles_;
+    absl::flat_hash_map<std::string /*tileDataHash*/, Location> tiles_;
 };
 
 WriterImpl::WriterImpl(WriterParams writerParams)
@@ -155,7 +155,7 @@ void WriterImpl::writeTile(TileId tileId, std::string_view tileData, std::string
         return; // use same location for all missing/empty tiles
     }
 
-    PackedLocation tileLocation{};
+    Location tileLocation{};
     if (auto it = tiles_.find(tileDataHash); it != tiles_.end()) {
         tileLocation = it->second;
     } else {
@@ -167,7 +167,7 @@ void WriterImpl::writeTile(TileId tileId, std::string_view tileData, std::string
         ostream_.write(tileData.data(), tileData.size());
     }
 
-    indexMap_.emplace(tileId, tileLocation);
+    indexMap_.emplace(tileId, index::pack(tileLocation));
 }
 
 void WriterImpl::finalize()

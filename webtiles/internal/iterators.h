@@ -9,7 +9,17 @@
 namespace webtiles::internal {
 
 // should not be used directly
-using TileLocationsRange = index::IndexMap;
+
+inline auto tileLocationsRange(index::IndexMap index, uint64_t dataOffset)
+{
+    return std::views::transform(std::move(index), [dataOffset](const auto& kv) {
+        Location location = index::unpack(kv.second);
+        location.offset += dataOffset;
+        return std::pair{kv.first, location};
+    });
+}
+
+using TileLocationsRange = decltype(tileLocationsRange(std::declval<index::IndexMap>(), {}));
 
 inline auto tilesRange(TileLocationsRange range, FileAccess fileAccess)
 {

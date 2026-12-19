@@ -41,6 +41,7 @@ cc_library(
         "index/format_sparse.h",
         "index/index.h",
         "index/index_map.h",
+        "index/packed.h",
     ],
     copts = ["-std=c++20"],
     visibility = ["//visibility:public"],

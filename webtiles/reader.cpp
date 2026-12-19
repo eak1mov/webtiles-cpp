@@ -18,7 +18,7 @@ public:
     std::string extendedHeader() const final { return extendedHeader_; }
 
     SharedBuffer readTileData(TileId tileId) const final;
-    PackedLocation readTileLocation(TileId tileId) const final;
+    Location readTileLocation(TileId tileId) const final;
 
     internal::TilesRange allTiles() const final;
     internal::TileLocationsRange allTileLocations() const final;
@@ -60,7 +60,7 @@ SharedBuffer ReaderImpl::readTileData(TileId tileId) const
     return fileAccess_(readTileLocation(tileId));
 }
 
-PackedLocation ReaderImpl::readTileLocation(TileId tileId) const
+Location ReaderImpl::readTileLocation(TileId tileId) const
 {
     if (tileId.z >= 32) {
         throw InvalidRequestError("Invalid zoom=" + std::to_string(tileId.z));
@@ -76,12 +76,12 @@ PackedLocation ReaderImpl::readTileLocation(TileId tileId) const
         return {.offset = 0, .size = 0};
     }
 
-    auto indexAccess = [this](PackedLocation location) {
+    auto indexAccess = [this](Location location) {
         location.offset += header_.file_header().index_offset();
         return fileAccess_(location);
     };
 
-    PackedLocation tileLocation = index::queryIndex(header_.index_header(), indexAccess, tileId);
+    Location tileLocation = index::queryIndex(header_.index_header(), indexAccess, tileId);
     tileLocation.offset += header_.file_header().data_offset();
     return tileLocation;
 }
@@ -99,10 +99,7 @@ internal::TileLocationsRange ReaderImpl::allTileLocations() const
             .offset = header_.file_header().index_offset(),
             .size = header_.file_header().index_size(),
         }));
-    for (auto& [tileId, tileLocation] : index) {
-        tileLocation.offset += header_.file_header().data_offset();
-    }
-    return index;
+    return internal::tileLocationsRange(std::move(index), header_.file_header().data_offset());
 }
 
 } // namespace
@@ -116,7 +113,7 @@ std::unique_ptr<Reader> createReader(const FileAccess& fileAccess)
 std::unique_ptr<Reader> createFileReader(const std::string& filePath)
 {
     auto fstream = std::make_shared<std::ifstream>(filePath, std::ios::binary);
-    return createReader([fstream](PackedLocation location) {
+    return createReader([fstream](Location location) {
         auto data = std::make_shared<std::string>(static_cast<size_t>(location.size), 0);
         fstream->seekg(location.offset);
         fstream->read(data->data(), data->size());

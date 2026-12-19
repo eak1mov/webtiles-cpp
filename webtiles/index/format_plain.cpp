@@ -2,6 +2,7 @@
 
 #include "webtiles/common.h"
 #include "webtiles/index/common.h"
+#include "webtiles/index/packed.h"
 #include "webtiles/internal/asserts.h"
 
 namespace webtiles::index {
@@ -19,14 +20,13 @@ uint64_t calcBlockSize(uint32_t zoomCount)
 std::string writePlain(const ZoomLevels& blockLevels, const IndexMap& indexMap)
 {
     std::string result;
-    result.resize(calcBlockSize(blockLevels.back()) * sizeof(PackedLocation));
+    result.resize(calcBlockSize(blockLevels.back()) * PACKED_SIZE);
 
     for (auto [tileId, tileLocation] : indexMap) {
         auto [blockLocation, innerLocation] = queryPlainBlock(blockLevels, tileId);
         uint64_t offset = blockLocation.offset + innerLocation.offset;
 
-        PackedLocation packedLocation = tileLocation;
-        memcpy(&result[offset], &packedLocation, sizeof(packedLocation));
+        writePacked(&result[offset], tileLocation);
     }
 
     return result;
@@ -35,7 +35,7 @@ std::string writePlain(const ZoomLevels& blockLevels, const IndexMap& indexMap)
 IndexMap readPlain(const ZoomLevels& blockLevels, std::string_view inputData)
 {
     IndexMap result;
-    result.reserve(inputData.size() / sizeof(PackedLocation));
+    result.reserve(inputData.size() / PACKED_SIZE);
 
     size_t offset = 0;
 
@@ -58,11 +58,10 @@ IndexMap readPlain(const ZoomLevels& blockLevels, std::string_view inputData)
                         .z = blockZ + innerZ,
                     };
 
-                    PackedLocation packedLocation{};
-                    memcpy(&packedLocation, &inputData[offset], sizeof(packedLocation));
-                    offset += sizeof(packedLocation);
+                    PackedLocation packedLocation = readPacked(&inputData[offset]);
+                    offset += PACKED_SIZE;
 
-                    if (packedLocation.size) {
+                    if (packedLocation.size()) {
                         result.emplace(tileId, packedLocation);
                     }
                 }
@@ -100,28 +99,20 @@ PlainIndexItemLocation queryPlainBlock(const ZoomLevels& blockLevels, TileId til
     uint64_t innerOffset = calcBlockSize(innerZ) + innerCode * innerSize;
 
     return {
-        .blockLocation =
-            {.offset = blockOffset * sizeof(PackedLocation),
-             .size = blockSize * sizeof(PackedLocation)},
-        .innerLocation =
-            {.offset = innerOffset * sizeof(PackedLocation),
-             .size = innerSize * sizeof(PackedLocation)},
+        .blockLocation = {.offset = blockOffset * PACKED_SIZE, .size = blockSize * PACKED_SIZE},
+        .innerLocation = {.offset = innerOffset * PACKED_SIZE, .size = innerSize * PACKED_SIZE},
     };
 }
 
-PackedLocation queryPlain(
-    const ZoomLevels& blockLevels, const FileAccess& fileAccess, TileId tileId)
+Location queryPlain(const ZoomLevels& blockLevels, const FileAccess& fileAccess, TileId tileId)
 {
     auto [blockLocation, innerLocation] = queryPlainBlock(blockLevels, tileId);
 
     auto blockData = fileAccess(blockLocation);
-    auto indexItemData =
-        std::string_view(blockData).substr(innerLocation.offset, innerLocation.size);
+    auto indexItemData = blockData.view().substr(innerLocation.offset, innerLocation.size);
 
-    WT_ASSERT(indexItemData.size() == sizeof(PackedLocation));
-    PackedLocation packedLocation{};
-    memcpy(&packedLocation, indexItemData.data(), sizeof(packedLocation));
-    return packedLocation;
+    WT_ASSERT(indexItemData.size() == PACKED_SIZE);
+    return unpack(readPacked(indexItemData.data()));
 }
 
 } // namespace webtiles::index
